@@ -241,6 +241,8 @@ function UploadHistory({ reload, onOpen }) {
                       what they were, rather than as unknown. */}
                   {b.campaign === "robocall" ? (
                     <Badge tone="warning">Robocall survey</Badge>
+                  ) : b.campaign === "hybrid" ? (
+                    <Badge tone="accent">Survey + agent</Badge>
                   ) : (
                     <Badge>Feedback</Badge>
                   )}
@@ -410,12 +412,15 @@ function Upload({ onDone }) {
           options={[
             { label: "Feedback calls", value: "ai" },
             { label: "Robocall survey", value: "robocall" },
+            { label: "Survey + agent", value: "hybrid" },
           ]}
         />
         <p className="mt-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
           {campaign === "robocall"
             ? "A recorded call asking four questions, answered with 1 for haan and 2 for nahi. No conversation, no recording, no AI cost."
-            : "The AI assistant asks for feedback and records the complaint in the family's own words."}
+            : campaign === "hybrid"
+              ? "The same four questions, but a family who answers nahi on staff behaviour is asked what happened by the AI agent, in the same call. The remaining question is not asked."
+              : "The AI assistant asks for feedback and records the complaint in the family's own words."}
         </p>
       </div>
 

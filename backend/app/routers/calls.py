@@ -19,6 +19,7 @@ from ..reporting import (
     NO_COMPLAINT_REASONS,
     OUTCOME_EXPR,
     PHONE_KEY_EXPR,
+    HYBRID_COLUMNS,
     REPORT_COLUMNS,
     SURVEY_COLUMNS,
     SURVEY_QUESTIONS,
@@ -62,12 +63,22 @@ def build_filter(
     # Foundation receives — was built to describe feedback calls. Letting survey calls
     # fall into them by default would quietly change all of those numbers, and a survey
     # has no complaint to count. Asking for them is explicit.
-    if campaign == "robocall":
-        query["campaign"] = "robocall"
+    # THE DEFAULT IS AN EXCLUSION, NOT A MATCH, and it has to name every other campaign.
+    #
+    # Rows written before campaigns existed carry no `campaign` field at all, and they
+    # are feedback calls, so the feedback tab cannot simply match `campaign: "ai"` — it
+    # would lose all of them. It excludes the campaigns that are not it instead.
+    #
+    # Which means every campaign added here must be added to that exclusion in the same
+    # edit. When `hybrid` arrived, the old `$ne: "robocall"` silently pulled hybrid calls
+    # into the feedback report, where their four keypress answers have no columns and
+    # their complaints would be counted twice.
+    if campaign in ("robocall", "hybrid"):
+        query["campaign"] = campaign
     elif campaign == "all":
         pass
     else:
-        query["campaign"] = {"$ne": "robocall"}
+        query["campaign"] = {"$nin": ["robocall", "hybrid"]}
 
     # Which upload the call came from. Stamped on every record by the dialler, and
     # backfilled onto the earlier ones, so this is a plain field match rather than a
@@ -300,7 +311,11 @@ async def filter_options(_: dict[str, Any] = Depends(current_user)) -> dict[str,
         # list that is defined in reporting.py. The campaign itself is no longer a
         # control here — each one has its own page — so this endpoint no longer counts
         # them, which was two collection scans per page load for a label nothing reads.
-        "columns": {"ai": REPORT_COLUMNS, "robocall": SURVEY_COLUMNS},
+        "columns": {
+            "ai": REPORT_COLUMNS,
+            "robocall": SURVEY_COLUMNS,
+            "hybrid": HYBRID_COLUMNS,
+        },
         # Which of those columns hold a yes/no answer, so the table can render them as
         # badges without keeping its own copy of the question list.
         "answer_columns": [heading for _, heading in SURVEY_QUESTIONS],

@@ -201,7 +201,9 @@ async def template(_: dict[str, Any] = Depends(current_user)) -> StreamingRespon
 # Which campaign an upload is for. Stamped on every patient in the sheet and read by
 # the dialler per call, so a survey round and a feedback round can sit in the queue at
 # the same time without a global switch anyone has to remember to put back.
-CAMPAIGNS = ("ai", "robocall")
+# Kept in step with CAMPAIGNS in app/reporting.py, which is what the reports read. A
+# campaign the dialler knows and this tuple does not is a campaign nobody can upload for.
+CAMPAIGNS = ("ai", "robocall", "hybrid")
 
 
 @router.post("/upload")

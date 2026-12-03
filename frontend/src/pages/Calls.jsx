@@ -341,7 +341,15 @@ export default function Calls({ filters, campaign = "ai" }) {
   const [downloading, setDownloading] = useState(false);
   const [surveyStats, setSurveyStats] = useState(null);
 
+  // Three campaigns, and the distinctions the table needs are not the same as the
+  // campaign names. A hybrid call has four keypresses LIKE a survey and an AI
+  // conversation with a cost LIKE a feedback call, so neither flag alone describes it.
   const survey = campaign === "robocall";
+  const hybrid = campaign === "hybrid";
+  // Has four answers and a drop-off curve to report.
+  const hasAnswers = survey || hybrid;
+  // Has model time, a model cost and a complaint to categorise.
+  const hasAi = !survey;
   // The server owns the column order for each campaign; COLUMNS is only the fallback
   // for the first paint, before /filters has answered.
   const columns = filters?.columns?.[campaign] || COLUMNS;
@@ -371,20 +379,20 @@ export default function Calls({ filters, campaign = "ai" }) {
   // Per-question results, fetched only in survey mode — the feedback view has no use
   // for them and should not pay for the query.
   useEffect(() => {
-    if (!survey) {
+    if (!hasAnswers) {
       setSurveyStats(null);
       return undefined;
     }
     let cancelled = false;
     setSurveyStats(null);
     api
-      .surveyStats({ er: query.er, days: query.days, batches: query.batches })
+      .surveyStats({ er: query.er, days: query.days, batches: query.batches, campaign })
       .then((d) => !cancelled && setSurveyStats(d))
       .catch(() => !cancelled && setSurveyStats(null));
     return () => {
       cancelled = true;
     };
-  }, [survey, query.er, query.days, query.batches]);
+  }, [hasAnswers, campaign, query.er, query.days, query.batches]);
 
   const set = (key) => (value) => setQuery((q) => ({ ...q, [key]: value }));
 
@@ -412,14 +420,16 @@ export default function Calls({ filters, campaign = "ai" }) {
           </div>
 
           <Select label="Status" value={query.status} onChange={set("status")} options={filters?.statuses || []} />
-          {/* Input and Category describe one keypress and one complaint. A survey has
-              four keypresses and no complaint, so offering these would filter every
-              row away and look like missing data. */}
-          {!survey && (
-            <>
-              <Select label="Input" value={query.caller_input} onChange={set("caller_input")} options={filters?.inputs || []} />
-              <Select label="Category" value={query.category} onChange={set("category")} options={filters?.categories || []} />
-            </>
+          {/* Input describes ONE keypress, so it means nothing where there are four.
+              Category describes a complaint, which the hybrid campaign does have — so
+              these two are offered separately rather than as a pair. Offering either
+              where it does not apply filters every row away and looks like missing
+              data. */}
+          {!hasAnswers && (
+            <Select label="Input" value={query.caller_input} onChange={set("caller_input")} options={filters?.inputs || []} />
+          )}
+          {hasAi && (
+            <Select label="Category" value={query.category} onChange={set("category")} options={filters?.categories || []} />
           )}
           <Select label="ER" value={query.er} onChange={set("er")} options={filters?.ers || []} />
           <MultiSelect
@@ -477,8 +487,8 @@ export default function Calls({ filters, campaign = "ai" }) {
         </div>
       </Card>
 
-      {survey && <SurveySummary stats={surveyStats} />}
-      {survey && <SurveyByEr stats={surveyStats} />}
+      {hasAnswers && <SurveySummary stats={surveyStats} />}
+      {hasAnswers && <SurveyByEr stats={surveyStats} />}
 
       <Card
         title={`${query.latest_only ? "Numbers called" : survey ? "Survey calls" : "Call records"}${data ? ` · ${data.total}` : ""}`}
@@ -506,11 +516,14 @@ export default function Calls({ filters, campaign = "ai" }) {
                       second is whether the family engaged. Merged, a silent answer
                       looked the same as a dead number. */}
                   <th className="px-3 py-2.5 text-left font-medium whitespace-nowrap" style={{ color: "var(--text-muted)" }}>Status</th>
-                  {/* A survey has no single keypress, no model time and no AI cost, so
-                      these three columns would be a dash on every row. */}
-                  {!survey && (
+                  {/* A pure survey has no single keypress, no model time and no AI
+                      cost. A hybrid call has no single keypress either, but it does have
+                      the other two on the calls that reached a conversation. */}
+                  {!hasAnswers && (
+                    <th className="px-3 py-2.5 text-left font-medium whitespace-nowrap" style={{ color: "var(--text-muted)" }}>Input</th>
+                  )}
+                  {hasAi && (
                     <>
-                      <th className="px-3 py-2.5 text-left font-medium whitespace-nowrap" style={{ color: "var(--text-muted)" }}>Input</th>
                       <th className="px-3 py-2.5 text-left font-medium whitespace-nowrap" style={{ color: "var(--text-muted)" }}>AI time</th>
                       <th className="px-3 py-2.5 text-left font-medium whitespace-nowrap" style={{ color: "var(--text-muted)" }}>Cost</th>
                     </>
@@ -533,11 +546,15 @@ export default function Calls({ filters, campaign = "ai" }) {
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <ConnectionBadge connection={row.connection} attempt={row.attempt} />
                     </td>
-                    {!survey && (
+                    {/* Mirrors the header's split exactly. These two conditions drifting
+                        apart shifts every cell one column left of its heading. */}
+                    {!hasAnswers && (
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <InputBadge input={row.caller_input} connected={row.connection === "Answered"} />
+                      </td>
+                    )}
+                    {hasAi && (
                       <>
-                        <td className="px-3 py-2.5 whitespace-nowrap">
-                          <InputBadge input={row.caller_input} connected={row.connection === "Answered"} />
-                        </td>
                         <td
                           className="tnum px-3 py-2.5 whitespace-nowrap"
                           style={{ color: row.ai_minutes ? "var(--text-primary)" : "var(--text-muted)" }}

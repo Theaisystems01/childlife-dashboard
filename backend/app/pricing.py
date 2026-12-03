@@ -32,12 +32,24 @@ DEFAULT_CARRIER_PKR_PER_MIN = 2.15
 DEFAULT_IVR_PKR_PER_MIN = 0.80
 DEFAULT_AI_PKR_PER_MIN = 7.00
 
+# The hybrid campaign's conversation minutes, which are not the same product as the AI
+# pilot's. GPT-Live bills OpenAI's meter per second of session, and costs us about
+# Rs 14.60 a minute including the tokens its tool calls delegate — roughly 70% more than
+# the pipeline the Rs 7.00 above was set against.
+#
+# DEFAULTS TO ZERO ON PURPOSE. No rate has been agreed with the foundation for this
+# campaign, and a placeholder that happened to be above cost would read as a quote. Zero
+# means the dashboard reports the minutes and bills nothing for them, which is the honest
+# state until somebody sets a number here or in settings.
+DEFAULT_LIVE_PKR_PER_MIN = 0.00
+
 
 @dataclass(slots=True)
 class Tariff:
     carrier_pkr_per_min: float = DEFAULT_CARRIER_PKR_PER_MIN
     ivr_pkr_per_min: float = DEFAULT_IVR_PKR_PER_MIN
     ai_pkr_per_min: float = DEFAULT_AI_PKR_PER_MIN
+    live_pkr_per_min: float = DEFAULT_LIVE_PKR_PER_MIN
 
     # Pakistani carriers bill in pulses, commonly 30 or 60 seconds, rounded up. 0 means
     # bill the exact duration. Applied to the carrier leg only — the IVR and AI rates are
@@ -62,6 +74,9 @@ class Tariff:
             ),
             ivr_pkr_per_min=float(doc.get("rate_ivr_pkr_per_min", DEFAULT_IVR_PKR_PER_MIN)),
             ai_pkr_per_min=float(doc.get("rate_ai_pkr_per_min", DEFAULT_AI_PKR_PER_MIN)),
+            live_pkr_per_min=float(
+                doc.get("rate_live_pkr_per_min", DEFAULT_LIVE_PKR_PER_MIN)
+            ),
             carrier_pulse_seconds=int(
                 doc.get(
                     "carrier_pulse_seconds",

@@ -26,6 +26,19 @@ const Icon = {
       <path d="M8.5 17.5h7" />
     </>
   ),
+  // A keypad with a speech bubble over it: the survey, interrupted by a conversation.
+  // Drawn rather than borrowed from the two beside it, because at 24px a reader has to
+  // tell this tab from the robocall one at a glance.
+  hybrid: (
+    <>
+      <rect x="3" y="3" width="13" height="15" rx="2" />
+      <circle cx="7" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="7" cy="11.5" r="1" fill="currentColor" stroke="none" />
+      <path d="M11 21a5.5 5.5 0 1 0-5.2-7.3" />
+      <path d="M13.5 15.5h5.5a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-3l-2.5 2v-2H13" />
+    </>
+  ),
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />
@@ -92,6 +105,12 @@ const NAV = [
   { id: "overview", label: "Overview", icon: "overview", hint: "Trends and breakdowns" },
   { id: "calls", label: "Feedback calls", icon: "calls", hint: "The AI interview, in the report format" },
   { id: "robocalls", label: "Robocall survey", icon: "robocall", hint: "Four keypress questions, by ER" },
+  {
+    id: "hybrid",
+    label: "Survey + agent",
+    icon: "hybrid",
+    hint: "Survey, with a conversation on staff behaviour",
+  },
   { id: "queue", label: "Call queue", icon: "queue", hint: "Who still needs calling" },
   { id: "settings", label: "Settings", icon: "settings", hint: "Retries and calling hours" },
   { id: "help", label: "Help", icon: "help", hint: "How to use this dashboard" },

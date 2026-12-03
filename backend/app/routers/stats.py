@@ -49,9 +49,14 @@ async def overview(
     er: str | None = None,
     direction: str | None = None,
     batches: list[str] | None = Query(None),
+    # Defaults to the feedback pilot, exactly as this endpoint behaved before campaigns
+    # could be asked for here, so the Overview page is unaffected by its arrival.
+    campaign: str | None = None,
     _: dict[str, Any] = Depends(current_user),
 ) -> dict[str, Any]:
-    match = build_filter(er=er, direction=direction, days=days, batches=batches)
+    match = build_filter(
+        er=er, direction=direction, days=days, batches=batches, campaign=campaign
+    )
     collection = calls()
 
     total = await collection.count_documents(match)
@@ -109,10 +114,24 @@ async def overview(
         carrier_minutes = totals["billable"]
     ai_minutes = min(totals["ai"], totals["billable"])
     menu_minutes = max(0.0, totals["billable"] - ai_minutes)
+
+    # The hybrid campaign's conversation minutes are GPT-Live, not the pipeline, and are
+    # a different product at a different cost — so they are priced on their own rate and
+    # reported on their own line rather than folded into the pilot's AI figure. That rate
+    # defaults to zero until one is agreed, so until then this reports the minutes and
+    # bills nothing: see DEFAULT_LIVE_PKR_PER_MIN.
+    #
+    # Split by the campaign being ASKED FOR rather than per row, because this endpoint
+    # already answers for one campaign at a time. On `campaign=all` the minutes fall into
+    # the AI line, which overstates nothing — it prices them at the lower rate.
+    is_hybrid_view = campaign == "hybrid"
+    live_minutes = ai_minutes if is_hybrid_view else 0.0
+    pipeline_minutes = 0.0 if is_hybrid_view else ai_minutes
     total_pkr = (
         tariff.carrier_pkr_per_min * carrier_minutes
         + tariff.ivr_pkr_per_min * menu_minutes
-        + tariff.ai_pkr_per_min * ai_minutes
+        + tariff.ai_pkr_per_min * pipeline_minutes
+        + tariff.live_pkr_per_min * live_minutes
     )
 
     valid_complaints = await collection.count_documents(
@@ -166,6 +185,12 @@ async def overview(
             "total_cost_pkr": round(total_pkr, 2),
             "ai_minutes": round(ai_minutes, 2),
             "menu_minutes": round(menu_minutes, 2),
+            # Conversation minutes billed on the Live rate, and the rate itself, so the
+            # tile can say "not yet priced" rather than showing a bare Rs 0.00 that looks
+            # like a bug.
+            "live_minutes": round(live_minutes, 2),
+            "live_rate_pkr_per_min": tariff.live_pkr_per_min,
+            "campaign": campaign or "ai",
         },
         "status": _ordered(status_counts, ("answered", "satisfied", "silent", "unanswered")),
         "categories": _ordered(
@@ -192,6 +217,10 @@ async def survey_stats(
     days: int | None = None,
     er: str | None = None,
     batches: list[str] | None = Query(None),
+    # The hybrid campaign asks the same four questions, so it reads the same results.
+    # Defaults to the robocall, which is how this endpoint behaved before it had a
+    # second caller.
+    campaign: str | None = None,
     _: dict[str, Any] = Depends(current_user),
 ) -> dict[str, Any]:
     """Results of the robocall survey: per question, and how far callers got.
@@ -208,7 +237,15 @@ async def survey_stats(
     question four is answered by fewer people than question one, and that difference is
     reported as `answered` rather than smuggled into the percentage.
     """
-    match = build_filter(er=er, days=days, batches=batches, campaign="robocall")
+    # Only the two keypress campaigns have questions to report. Anything else would
+    # count zero answers over every feedback call ever placed and render as a drop-off
+    # curve that fell to nothing at question one.
+    match = build_filter(
+        er=er,
+        days=days,
+        batches=batches,
+        campaign=campaign if campaign in ("robocall", "hybrid") else "robocall",
+    )
     collection = calls()
 
     total = await collection.count_documents(match)

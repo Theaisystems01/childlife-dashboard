@@ -49,6 +49,30 @@ SURVEY_COLUMNS = [
     "Questions Answered",
 ]
 
+# The hybrid campaign carries BOTH: the survey's four answers, and a complaint for the
+# families who said the staff were the problem and were then asked what happened. Neither
+# of the two column sets above fits it — a survey row has nowhere to put a complaint, and
+# a feedback row has nowhere to put four keypresses.
+#
+# "Satisfied with cleanliness" is in this list and is blank on every call that reached a
+# conversation, by design: that question is never asked once a family has described staff
+# mistreating their child. Blank because it was not asked, not because they said nothing.
+HYBRID_COLUMNS = [
+    "Phone Number",
+    "Received Time",
+    "Disposition Catg",
+    "Patient Category",
+    "ER name",
+    "MR Number",
+    "Patient Name",
+    *[heading for _, heading in SURVEY_QUESTIONS],
+    "Questions Answered",
+    "Remarks",
+    "Complaint Category",
+    "Complaint Sub Category",
+    "Area",
+]
+
 COMPLAINT_CATEGORIES = ("Treatment", "Behavior", "Waiting Time")
 COMPLAINT_SUBCATEGORIES = ("Nursing", "Doctor", "Pharmacy", "Security Guard")
 AREAS = ("Triage", "FTO", "Retention Area", "Counter", "Ward", "Gate", "Other")
@@ -62,6 +86,28 @@ def is_survey(doc: dict[str, Any]) -> bool:
     said nothing has no complaint fields either, and must not be read as a survey.
     """
     return doc.get("campaign") == "robocall"
+
+
+# The campaigns, as the agent repo stamps them. Anything else — including the None on
+# every row written before campaigns existed — reads as the AI feedback pilot, which is
+# what those rows are.
+CAMPAIGNS = ("ai", "robocall", "hybrid")
+
+
+def campaign_of(doc: dict[str, Any]) -> str:
+    """Which campaign placed this call: "ai", "robocall" or "hybrid".
+
+    Read off the document rather than inferred from which fields are populated. A hybrid
+    call where nobody pressed 2 has no complaint fields and looks exactly like a survey;
+    a feedback call where the family said nothing has none either. Only the stamp knows.
+    """
+    value = str(doc.get("campaign") or "").strip().lower()
+    return value if value in CAMPAIGNS else "ai"
+
+
+def is_hybrid(doc: dict[str, Any]) -> bool:
+    """Stamped by hybrid.py: the survey with a GPT-Live conversation on question 3."""
+    return campaign_of(doc) == "hybrid"
 
 
 def _first(record: dict[str, Any], *keys: str) -> str:
@@ -133,6 +179,42 @@ def to_survey_row(doc: dict[str, Any]) -> dict[str, Any]:
     return row
 
 
+def to_hybrid_row(doc: dict[str, Any]) -> dict[str, Any]:
+    """One hybrid call as a report row: the four survey answers, then the complaint.
+
+    Built on top of the survey row rather than beside it, so a question added to
+    SURVEY_QUESTIONS reaches both campaigns and cannot appear in one report and not the
+    other.
+
+    The complaint columns come from feedback_output, which hybrid.py writes, and fall
+    back to feedback_summary the way the feedback report does — same records, same
+    drifting key names across agent versions.
+    """
+    row = to_survey_row(doc)
+    output = doc.get("feedback_output") or {}
+    summary = doc.get("feedback_summary") or {}
+    patient = doc.get("patient_context") or {}
+    patient_name = _first(output, "Patient Name") or _first(patient, "patient_name")
+
+    description = _first(
+        output, "Remarks", "Complaint Details Shared by Attendant"
+    ) or _first(summary, "description_of_complaint")
+    row["Remarks"] = name_the_patient(description, patient_name)
+    # Only a call that produced a description carries a category. A family who pressed 2
+    # and then hung up before the agent spoke has no complaint, and writing "Behavior"
+    # against them would be a complaint nobody made.
+    row["Complaint Category"] = (
+        _first(output, "Complaint Category") or _first(summary, "complaint_category")
+    ) if description else ""
+    row["Complaint Sub Category"] = (
+        _first(output, "Complaint Sub Category") or _first(summary, "complaint_subcategory")
+    ) if description else ""
+    row["Area"] = (
+        _first(output, "Area") or _first(summary, "complaint_area")
+    ) if description else ""
+    return row
+
+
 def to_report_row(doc: dict[str, Any]) -> dict[str, Any]:
     """Flatten one conversation-log document into a single report row.
 
@@ -144,6 +226,10 @@ def to_report_row(doc: dict[str, Any]) -> dict[str, Any]:
         # of this function would fill those columns from empty fields and present the
         # result as a feedback record.
         return to_survey_row(doc)
+
+    if is_hybrid(doc):
+        # Both shapes at once — see to_hybrid_row.
+        return to_hybrid_row(doc)
 
     output = doc.get("feedback_output") or {}
     summary = doc.get("feedback_summary") or {}
@@ -432,7 +518,7 @@ def to_call_summary(doc: dict[str, Any], tariff: Tariff | None = None) -> dict[s
         "support_required": bool(summary.get("support_required")),
         # Which campaign placed this call, so the table knows which columns to render
         # and a reader is never left guessing why the complaint fields are empty.
-        "campaign": "robocall" if is_survey(doc) else "ai",
+        "campaign": campaign_of(doc),
         # The raw answers as well as the report row: the row is formatted for reading,
         # these are for counting.
         "survey": doc.get("survey") or {},

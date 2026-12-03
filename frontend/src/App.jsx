@@ -31,6 +31,13 @@ const PAGES = {
     Component: Calls,
     props: { campaign: "robocall" },
   },
+  hybrid: {
+    title: "Survey + agent",
+    description:
+      "The four keypress questions, with an AI conversation for families who report a problem with staff.",
+    Component: Calls,
+    props: { campaign: "hybrid" },
+  },
   queue: {
     title: "Call queue",
     description: "Upload patient lists and track who still needs to be contacted.",
