@@ -345,7 +345,10 @@ export default function Calls({ filters, campaign = "ai" }) {
   // campaign names. A hybrid call has four keypresses LIKE a survey and an AI
   // conversation with a cost LIKE a feedback call, so neither flag alone describes it.
   const survey = campaign === "robocall";
-  const hybrid = campaign === "hybrid";
+  // Either voice stack. Both collect the same four answers and the same complaint, so
+  // everything below this line treats them identically — only the costing differs, and
+  // that is the server's business.
+  const hybrid = campaign === "hybrid" || campaign === "hybrid_uplift";
   // Has four answers and a drop-off curve to report.
   const hasAnswers = survey || hybrid;
   // Has model time, a model cost and a complaint to categorise.

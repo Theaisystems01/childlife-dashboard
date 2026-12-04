@@ -43,6 +43,13 @@ DEFAULT_AI_PKR_PER_MIN = 7.00
 # state until somebody sets a number here or in settings.
 DEFAULT_LIVE_PKR_PER_MIN = 0.00
 
+# The Uplift-voiced survey-plus-agent campaign, which is a different product again:
+# OpenAI STT and LLM with UpliftAI Orator speaking, measured at about Rs 3.73 a minute
+# against GPT-Live's Rs 13.85. Zero for the same reason as above — no rate agreed — and
+# separate from the Live rate because pricing them together would hide exactly the
+# difference the two campaigns exist to measure.
+DEFAULT_HYBRID_UPLIFT_PKR_PER_MIN = 0.00
+
 
 @dataclass(slots=True)
 class Tariff:
@@ -50,6 +57,7 @@ class Tariff:
     ivr_pkr_per_min: float = DEFAULT_IVR_PKR_PER_MIN
     ai_pkr_per_min: float = DEFAULT_AI_PKR_PER_MIN
     live_pkr_per_min: float = DEFAULT_LIVE_PKR_PER_MIN
+    hybrid_uplift_pkr_per_min: float = DEFAULT_HYBRID_UPLIFT_PKR_PER_MIN
 
     # Pakistani carriers bill in pulses, commonly 30 or 60 seconds, rounded up. 0 means
     # bill the exact duration. Applied to the carrier leg only — the IVR and AI rates are
@@ -76,6 +84,12 @@ class Tariff:
             ai_pkr_per_min=float(doc.get("rate_ai_pkr_per_min", DEFAULT_AI_PKR_PER_MIN)),
             live_pkr_per_min=float(
                 doc.get("rate_live_pkr_per_min", DEFAULT_LIVE_PKR_PER_MIN)
+            ),
+            hybrid_uplift_pkr_per_min=float(
+                doc.get(
+                    "rate_hybrid_uplift_pkr_per_min",
+                    DEFAULT_HYBRID_UPLIFT_PKR_PER_MIN,
+                )
             ),
             carrier_pulse_seconds=int(
                 doc.get(

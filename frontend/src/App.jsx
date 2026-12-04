@@ -32,11 +32,18 @@ const PAGES = {
     props: { campaign: "robocall" },
   },
   hybrid: {
-    title: "Survey + agent",
+    title: "Survey + GPT Live",
     description:
-      "The four keypress questions, with an AI conversation for families who report a problem with staff.",
+      "The four keypress questions, with an AI conversation for families who report a problem with staff. GPT-Live answers in its own voice, so the call changes voice mid-way.",
     Component: Calls,
     props: { campaign: "hybrid" },
+  },
+  hybridUplift: {
+    title: "Survey + Uplift",
+    description:
+      "The same call, answered by UpliftAI Orator on the same voice as the recorded questions — one speaker throughout. Costed separately from the GPT-Live version.",
+    Component: Calls,
+    props: { campaign: "hybrid_uplift" },
   },
   queue: {
     title: "Call queue",

@@ -124,14 +124,18 @@ async def overview(
     # Split by the campaign being ASKED FOR rather than per row, because this endpoint
     # already answers for one campaign at a time. On `campaign=all` the minutes fall into
     # the AI line, which overstates nothing — it prices them at the lower rate.
-    is_hybrid_view = campaign == "hybrid"
-    live_minutes = ai_minutes if is_hybrid_view else 0.0
-    pipeline_minutes = 0.0 if is_hybrid_view else ai_minutes
+    # Three conversation products, three rates. The minutes land on exactly one of the
+    # lines below, chosen by the campaign asked for, so no minute is priced twice and
+    # none is priced on another product's rate.
+    live_minutes = ai_minutes if campaign == "hybrid" else 0.0
+    uplift_minutes = ai_minutes if campaign == "hybrid_uplift" else 0.0
+    pipeline_minutes = ai_minutes - live_minutes - uplift_minutes
     total_pkr = (
         tariff.carrier_pkr_per_min * carrier_minutes
         + tariff.ivr_pkr_per_min * menu_minutes
         + tariff.ai_pkr_per_min * pipeline_minutes
         + tariff.live_pkr_per_min * live_minutes
+        + tariff.hybrid_uplift_pkr_per_min * uplift_minutes
     )
 
     valid_complaints = await collection.count_documents(
@@ -190,6 +194,8 @@ async def overview(
             # like a bug.
             "live_minutes": round(live_minutes, 2),
             "live_rate_pkr_per_min": tariff.live_pkr_per_min,
+            "uplift_minutes": round(uplift_minutes, 2),
+            "uplift_rate_pkr_per_min": tariff.hybrid_uplift_pkr_per_min,
             "campaign": campaign or "ai",
         },
         "status": _ordered(status_counts, ("answered", "satisfied", "silent", "unanswered")),
@@ -244,7 +250,11 @@ async def survey_stats(
         er=er,
         days=days,
         batches=batches,
-        campaign=campaign if campaign in ("robocall", "hybrid") else "robocall",
+        campaign=(
+            campaign
+            if campaign in ("robocall", "hybrid", "hybrid_uplift")
+            else "robocall"
+        ),
     )
     collection = calls()
 

@@ -91,7 +91,12 @@ def is_survey(doc: dict[str, Any]) -> bool:
 # The campaigns, as the agent repo stamps them. Anything else — including the None on
 # every row written before campaigns existed — reads as the AI feedback pilot, which is
 # what those rows are.
-CAMPAIGNS = ("ai", "robocall", "hybrid")
+CAMPAIGNS = ("ai", "robocall", "hybrid", "hybrid_uplift")
+
+# The two survey-plus-agent campaigns. Same call, same four questions, same report
+# columns — they differ only in which voice stack answers on press-2, and they are kept
+# apart because they bill on different meters.
+HYBRID_CAMPAIGNS = ("hybrid", "hybrid_uplift")
 
 
 def campaign_of(doc: dict[str, Any]) -> str:
@@ -106,8 +111,9 @@ def campaign_of(doc: dict[str, Any]) -> str:
 
 
 def is_hybrid(doc: dict[str, Any]) -> bool:
-    """Stamped by hybrid.py: the survey with a GPT-Live conversation on question 3."""
-    return campaign_of(doc) == "hybrid"
+    """Stamped by hybrid.py: the survey with an AI conversation on question 3, under
+    either voice stack. Both produce the same columns — see HYBRID_COLUMNS."""
+    return campaign_of(doc) in HYBRID_CAMPAIGNS
 
 
 def _first(record: dict[str, Any], *keys: str) -> str:

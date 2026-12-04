@@ -4,6 +4,13 @@ import { api } from "../lib/api";
 import { formatRelative, formatWhen } from "../lib/time";
 import { Badge, Button, Card, EmptyState, Field, Input, Pagination, Segmented, Select, Skeleton, Stat, StatStrip, paginate } from "../components/ui";
 
+const CAMPAIGN_LABEL = {
+  ai: "feedback calls",
+  robocall: "the robocall survey",
+  hybrid: "survey + GPT Live",
+  hybrid_uplift: "survey + Uplift",
+};
+
 const STATUS_TONE = {
   pending: "accent",
   calling: "accent",
@@ -242,7 +249,9 @@ function UploadHistory({ reload, onOpen }) {
                   {b.campaign === "robocall" ? (
                     <Badge tone="warning">Robocall survey</Badge>
                   ) : b.campaign === "hybrid" ? (
-                    <Badge tone="accent">Survey + agent</Badge>
+                    <Badge tone="accent">Survey + GPT Live</Badge>
+                  ) : b.campaign === "hybrid_uplift" ? (
+                    <Badge tone="good">Survey + Uplift</Badge>
                   ) : (
                     <Badge>Feedback</Badge>
                   )}
@@ -316,8 +325,8 @@ function Upload({ onDone }) {
         // just the stale closure that caused it once.
         if (r.campaign !== campaign) {
           setError(
-            `This sheet was imported as ${r.campaign === "robocall" ? "the robocall survey" : "feedback calls"}, ` +
-            `not ${campaign === "robocall" ? "the robocall survey" : "feedback calls"} as selected. ` +
+            `This sheet was imported as ${CAMPAIGN_LABEL[r.campaign] || r.campaign}, ` +
+            `not ${CAMPAIGN_LABEL[campaign] || campaign} as selected. ` +
             `Reload the page and upload it again before the dialler reaches these numbers.`,
           );
         }
@@ -412,15 +421,18 @@ function Upload({ onDone }) {
           options={[
             { label: "Feedback calls", value: "ai" },
             { label: "Robocall survey", value: "robocall" },
-            { label: "Survey + agent", value: "hybrid" },
+            { label: "Survey + GPT Live", value: "hybrid" },
+            { label: "Survey + Uplift", value: "hybrid_uplift" },
           ]}
         />
         <p className="mt-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
           {campaign === "robocall"
             ? "A recorded call asking four questions, answered with 1 for haan and 2 for nahi. No conversation, no recording, no AI cost."
             : campaign === "hybrid"
-              ? "The same four questions, but a family who answers nahi on staff behaviour is asked what happened by the AI agent, in the same call. The remaining question is not asked."
-              : "The AI assistant asks for feedback and records the complaint in the family's own words."}
+              ? "The same four questions, but a family who answers nahi on staff behaviour is asked what happened by the AI agent, in the same call. The remaining question is not asked. GPT-Live answers in its own voice."
+              : campaign === "hybrid_uplift"
+                ? "The same call as Survey + GPT Live, but the agent speaks in the same voice as the recorded questions, so the family hears one person throughout."
+                : "The AI assistant asks for feedback and records the complaint in the family's own words."}
         </p>
       </div>
 
