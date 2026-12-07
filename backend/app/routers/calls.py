@@ -73,12 +73,14 @@ def build_filter(
     # edit. When `hybrid` arrived, the old `$ne: "robocall"` silently pulled hybrid calls
     # into the feedback report, where their four keypress answers have no columns and
     # their complaints would be counted twice.
-    if campaign in ("robocall", "hybrid", "hybrid_uplift"):
+    if campaign in ("robocall", "hybrid", "hybrid_uplift", "hybrid_realtime"):
         query["campaign"] = campaign
     elif campaign == "all":
         pass
     else:
-        query["campaign"] = {"$nin": ["robocall", "hybrid", "hybrid_uplift"]}
+        query["campaign"] = {
+            "$nin": ["robocall", "hybrid", "hybrid_uplift", "hybrid_realtime"]
+        }
 
     # Which upload the call came from. Stamped on every record by the dialler, and
     # backfilled onto the earlier ones, so this is a plain field match rather than a
@@ -317,6 +319,7 @@ async def filter_options(_: dict[str, Any] = Depends(current_user)) -> dict[str,
             "hybrid": HYBRID_COLUMNS,
             # Same columns: the campaigns differ in voice, not in what they collect.
             "hybrid_uplift": HYBRID_COLUMNS,
+            "hybrid_realtime": HYBRID_COLUMNS,
         },
         # Which of those columns hold a yes/no answer, so the table can render them as
         # badges without keeping its own copy of the question list.

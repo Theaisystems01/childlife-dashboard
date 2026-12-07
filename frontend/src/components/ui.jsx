@@ -312,6 +312,7 @@ export function Badge({ tone = "neutral", children }) {
     warning: { bg: "rgba(250,178,25,0.18)", fg: "var(--warning-ink)" },
     critical: { bg: "rgba(208,59,59,0.12)", fg: "var(--critical)" },
     accent: { bg: "var(--accent-wash)", fg: "var(--accent)" },
+    info: { bg: "rgba(122,98,168,0.13)", fg: "var(--info)" },
   };
   const t = tones[tone] || tones.neutral;
   return (

@@ -348,7 +348,10 @@ export default function Calls({ filters, campaign = "ai" }) {
   // Either voice stack. Both collect the same four answers and the same complaint, so
   // everything below this line treats them identically — only the costing differs, and
   // that is the server's business.
-  const hybrid = campaign === "hybrid" || campaign === "hybrid_uplift";
+  const hybrid =
+    campaign === "hybrid" ||
+    campaign === "hybrid_uplift" ||
+    campaign === "hybrid_realtime";
   // Has four answers and a drop-off curve to report.
   const hasAnswers = survey || hybrid;
   // Has model time, a model cost and a complaint to categorise.

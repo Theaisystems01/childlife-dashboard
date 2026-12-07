@@ -41,6 +41,9 @@
   /* Warning yellow measures 1.79:1 on the light surface — unusable as text, so badge
      ink uses a darkened step of the same hue. */
   --warning-ink: #8a6a2e;
+  /* Fifth campaign hue, for the Realtime badge. Violet so it reads apart from the blue
+     accent at a glance; measured 4.9:1 on the light surface. */
+  --info:      #7a62a8;
 
   --accent:        #4a7fc0;
   --accent-hover:  #3c6aa3;
@@ -80,6 +83,7 @@
     --serious:  #dd9878;
     --critical: #ba615b;
     --warning-ink: #e2b670;   /* clears 3:1 on the dark surface, so it carries itself */
+    --info:     #a692cf;
 
     --accent:        #6a9bd8;
     --accent-hover:  #82ade0;
@@ -117,6 +121,7 @@
   --serious:  #dd9878;
   --critical: #ba615b;
   --warning-ink: #e2b670;
+  --info:     #a692cf;
 
   --accent:        #6a9bd8;
   --accent-hover:  #82ade0;

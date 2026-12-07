@@ -203,7 +203,7 @@ async def template(_: dict[str, Any] = Depends(current_user)) -> StreamingRespon
 # the same time without a global switch anyone has to remember to put back.
 # Kept in step with CAMPAIGNS in app/reporting.py, which is what the reports read. A
 # campaign the dialler knows and this tuple does not is a campaign nobody can upload for.
-CAMPAIGNS = ("ai", "robocall", "hybrid", "hybrid_uplift")
+CAMPAIGNS = ("ai", "robocall", "hybrid", "hybrid_uplift", "hybrid_realtime")
 
 
 @router.post("/upload")

@@ -9,6 +9,7 @@ const CAMPAIGN_LABEL = {
   robocall: "the robocall survey",
   hybrid: "survey + GPT Live",
   hybrid_uplift: "survey + Uplift",
+  hybrid_realtime: "survey + Realtime",
 };
 
 // Where the upload selector's last choice is kept, so a reload cannot quietly point the
@@ -257,6 +258,8 @@ function UploadHistory({ reload, onOpen }) {
                     <Badge tone="accent">Survey + GPT Live</Badge>
                   ) : b.campaign === "hybrid_uplift" ? (
                     <Badge tone="good">Survey + Uplift</Badge>
+                  ) : b.campaign === "hybrid_realtime" ? (
+                    <Badge tone="info">Survey + Realtime</Badge>
                   ) : (
                     <Badge>Feedback</Badge>
                   )}
@@ -459,6 +462,7 @@ function Upload({ onDone }) {
             { label: "Robocall survey", value: "robocall" },
             { label: "Survey + GPT Live", value: "hybrid" },
             { label: "Survey + Uplift", value: "hybrid_uplift" },
+            { label: "Survey + Realtime", value: "hybrid_realtime" },
           ]}
         />
         <p className="mt-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
@@ -468,7 +472,9 @@ function Upload({ onDone }) {
               ? "The same four questions, but a family who answers nahi on staff behaviour is asked what happened by the AI agent, in the same call. The remaining question is not asked. GPT-Live answers in its own voice."
               : campaign === "hybrid_uplift"
                 ? "The same call as Survey + GPT Live, but the agent speaks in the same voice as the recorded questions, so the family hears one person throughout."
-                : "The AI assistant asks for feedback and records the complaint in the family's own words."}
+                : campaign === "hybrid_realtime"
+                  ? "The same call again, with OpenAI gpt-realtime answering instead. Billed on audio and text tokens rather than session time, which is why it is costed on its own line."
+                  : "The AI assistant asks for feedback and records the complaint in the family's own words."}
         </p>
       </div>
 

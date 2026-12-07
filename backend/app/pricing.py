@@ -50,6 +50,13 @@ DEFAULT_LIVE_PKR_PER_MIN = 0.00
 # difference the two campaigns exist to measure.
 DEFAULT_HYBRID_UPLIFT_PKR_PER_MIN = 0.00
 
+# The gpt-realtime-voiced survey-plus-agent campaign. Same survey, same agent, a third
+# voice stack and a third meter: gpt-realtime bills audio and text tokens per modality
+# where GPT-Live bills session seconds flat, so its minute cost is not derivable from
+# either rate above. Zero for the same reason as the other two — no rate agreed with the
+# foundation — and separate so the three-way comparison stays a comparison.
+DEFAULT_HYBRID_REALTIME_PKR_PER_MIN = 0.00
+
 
 @dataclass(slots=True)
 class Tariff:
@@ -58,6 +65,7 @@ class Tariff:
     ai_pkr_per_min: float = DEFAULT_AI_PKR_PER_MIN
     live_pkr_per_min: float = DEFAULT_LIVE_PKR_PER_MIN
     hybrid_uplift_pkr_per_min: float = DEFAULT_HYBRID_UPLIFT_PKR_PER_MIN
+    hybrid_realtime_pkr_per_min: float = DEFAULT_HYBRID_REALTIME_PKR_PER_MIN
 
     # Pakistani carriers bill in pulses, commonly 30 or 60 seconds, rounded up. 0 means
     # bill the exact duration. Applied to the carrier leg only — the IVR and AI rates are
@@ -89,6 +97,12 @@ class Tariff:
                 doc.get(
                     "rate_hybrid_uplift_pkr_per_min",
                     DEFAULT_HYBRID_UPLIFT_PKR_PER_MIN,
+                )
+            ),
+            hybrid_realtime_pkr_per_min=float(
+                doc.get(
+                    "rate_hybrid_realtime_pkr_per_min",
+                    DEFAULT_HYBRID_REALTIME_PKR_PER_MIN,
                 )
             ),
             carrier_pulse_seconds=int(

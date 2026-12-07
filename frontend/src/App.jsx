@@ -45,6 +45,13 @@ const PAGES = {
     Component: Calls,
     props: { campaign: "hybrid_uplift" },
   },
+  hybridRealtime: {
+    title: "Survey + Realtime",
+    description:
+      "The same call again, answered by OpenAI gpt-realtime. Costed separately from both the GPT-Live and Uplift versions, because it bills audio and text tokens rather than session time.",
+    Component: Calls,
+    props: { campaign: "hybrid_realtime" },
+  },
   queue: {
     title: "Call queue",
     description: "Upload patient lists and track who still needs to be contacted.",
