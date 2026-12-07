@@ -49,6 +49,16 @@ const Icon = {
       <path d="M15 16.5v4M18 15v7M21 17.5v2" />
     </>
   ),
+  hybridRealtime: (
+    <>
+      <rect x="3" y="3" width="13" height="15" rx="2" />
+      <circle cx="7" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="7" cy="11.5" r="1" fill="currentColor" stroke="none" />
+      <path d="M11 21a5.5 5.5 0 1 0-5.2-7.3" />
+      <path d="M15.5 16a4 4 0 0 1 0 6M18.5 14a7 7 0 0 1 0 10" />
+    </>
+  ),
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />
@@ -115,17 +125,26 @@ const NAV = [
   { id: "overview", label: "Overview", icon: "overview", hint: "Trends and breakdowns" },
   { id: "calls", label: "Feedback calls", icon: "calls", hint: "The AI interview, in the report format" },
   { id: "robocalls", label: "Robocall survey", icon: "robocall", hint: "Four keypress questions, by ER" },
+  // Sandbox 1/2/3 are display names; the ids match App.jsx's tab keys and the
+  // campaigns behind them are unchanged. The hint is where the mapping lives, so
+  // anyone reading the sidebar can still tell which stack a sandbox is.
   {
     id: "hybrid",
-    label: "Survey + GPT Live",
+    label: "Sandbox 1",
     icon: "hybrid",
     hint: "Conversation in GPT-Live's own voice",
   },
   {
     id: "hybridUplift",
-    label: "Survey + Uplift",
+    label: "Sandbox 2",
     icon: "hybridUplift",
-    hint: "Conversation in the voice of the questions",
+    hint: "Uplift Orator, in the voice of the questions",
+  },
+  {
+    id: "hybridRealtime",
+    label: "Sandbox 3",
+    icon: "hybridRealtime",
+    hint: "OpenAI gpt-realtime",
   },
   { id: "queue", label: "Call queue", icon: "queue", hint: "Who still needs calling" },
   { id: "settings", label: "Settings", icon: "settings", hint: "Retries and calling hours" },

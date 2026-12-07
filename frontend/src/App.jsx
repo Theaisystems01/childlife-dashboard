@@ -32,21 +32,25 @@ const PAGES = {
     props: { campaign: "robocall" },
   },
   hybrid: {
-    title: "Survey + GPT Live",
+    // DISPLAY NAME ONLY. The campaign key below, the records in Mongo and every
+    // backend route stay `hybrid` — renaming those would orphan every call already
+    // filed. The engine is still named in the description so the mapping is readable
+    // from the screen rather than only from this file: Sandbox 1 = GPT-Live.
+    title: "Sandbox 1",
     description:
       "The four keypress questions, with an AI conversation for families who report a problem with staff. GPT-Live answers in its own voice, so the call changes voice mid-way.",
     Component: Calls,
     props: { campaign: "hybrid" },
   },
   hybridUplift: {
-    title: "Survey + Uplift",
+    title: "Sandbox 2",
     description:
       "The same call, answered by UpliftAI Orator on the same voice as the recorded questions — one speaker throughout. Costed separately from the GPT-Live version.",
     Component: Calls,
     props: { campaign: "hybrid_uplift" },
   },
   hybridRealtime: {
-    title: "Survey + Realtime",
+    title: "Sandbox 3",
     description:
       "The same call again, answered by OpenAI gpt-realtime. Costed separately from both the GPT-Live and Uplift versions, because it bills audio and text tokens rather than session time.",
     Component: Calls,
