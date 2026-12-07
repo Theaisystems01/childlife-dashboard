@@ -11,6 +11,11 @@ const CAMPAIGN_LABEL = {
   hybrid_uplift: "survey + Uplift",
 };
 
+// Where the upload selector's last choice is kept, so a reload cannot quietly point the
+// next upload at the live pilot. Namespaced because this origin serves the whole
+// dashboard and a bare "campaign" key would be easy to collide with.
+const CAMPAIGN_STORAGE_KEY = "childlife.uploadCampaign";
+
 const STATUS_TONE = {
   pending: "accent",
   calling: "accent",
@@ -301,7 +306,38 @@ function Upload({ onDone }) {
   // Which call this sheet's families get. Chosen per upload rather than as a global
   // setting: a survey round and a feedback round can then sit in the queue together,
   // and nobody can leave a test switched on afterwards.
-  const [campaign, setCampaign] = useState("ai");
+  //
+  // REMEMBERED ACROSS RELOADS, and it has to be. This was `useState("ai")`, so every
+  // reload silently reset the selector to the feedback pilot while the page still
+  // looked like whichever campaign you were working in. Two uploads in one afternoon
+  // went out stamped `ai` that way: they vanished from the campaign's own tab, sat at
+  // "pending" because that campaign's dialler does not match them, and had to be
+  // re-stamped in Mongo by hand.
+  //
+  // The danger is bigger than the annoyance. `ai` is the LIVE pilot. A sheet meant for
+  // a survey round, uploaded as `ai` without anyone noticing, puts real families in the
+  // pilot's queue and they get a feedback interview instead of four keypress questions.
+  // A reload must not be able to do that.
+  //
+  // Validated against CAMPAIGN_LABEL on read: a stale key left by an older build, or
+  // anything hand-edited into storage, falls back to "ai" rather than sending the
+  // upload to a campaign that no longer exists. Wrapped in try/catch because
+  // localStorage throws outright in private-mode Safari.
+  const [campaign, setCampaign] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(CAMPAIGN_STORAGE_KEY);
+      return saved && saved in CAMPAIGN_LABEL ? saved : "ai";
+    } catch {
+      return "ai";
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CAMPAIGN_STORAGE_KEY, campaign);
+    } catch {
+      /* Not worth surfacing: the selector still works, it just will not be remembered. */
+    }
+  }, [campaign]);
   // The sheet the server refused on its column contents, kept so it can be sent again
   // without being picked a second time. Set only by a rejection, cleared by anything
   // else, so "Upload anyway" cannot linger and apply to a later file.
