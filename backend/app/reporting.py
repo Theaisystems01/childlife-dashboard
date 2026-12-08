@@ -30,8 +30,12 @@ REPORT_COLUMNS = [
 SURVEY_QUESTIONS: tuple[tuple[str, str], ...] = (
     ("satisfied_with_treatment", "Satisfied with treatment"),
     ("treated_on_time", "Treated on time"),
-    ("satisfied_with_staff", "Satisfied with staff"),
     ("satisfied_with_cleanliness", "Satisfied with cleanliness"),
+    # Last since 2026-12-08, at ChildLife's request, because it is the question the
+    # hybrid campaigns hand over to the agent on — asked last, a handover no longer
+    # costs the cleanliness answer. Rows recorded before that date were asked in the
+    # old order; the answers are keyed by field, so they read correctly either way.
+    ("satisfied_with_staff", "Satisfied with staff"),
 )
 
 # A survey row carries the same identity columns as the feedback report, then one column
