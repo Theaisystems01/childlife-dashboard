@@ -128,11 +128,21 @@ const NAV = [
   // Sandbox 1/2/3 are display names; the ids match App.jsx's tab keys and the
   // campaigns behind them are unchanged. The hint is where the mapping lives, so
   // anyone reading the sidebar can still tell which stack a sandbox is.
+  //
+  // PAUSED, NOT DELETED. 2026-12-15: the pilot continues on Sandbox 2 alone, so 1 and 3
+  // are off the sidebar. Their entries stay here rather than being cut, for two reasons.
+  // The calls they placed are still in Mongo and still costed, and #/hybrid and
+  // #/hybridRealtime still open those pages for anyone who types them — a row of nav
+  // buttons is the only thing being withdrawn, not the records. And when one of them is
+  // wanted again, `paused` comes off and the entry is already correct; a deleted entry
+  // would have to be rebuilt from the campaign key, which is where a Sandbox gets
+  // mislabelled.
   {
     id: "hybrid",
     label: "Sandbox 1",
     icon: "hybrid",
     hint: "Conversation in GPT-Live's own voice",
+    paused: true,
   },
   {
     id: "hybridUplift",
@@ -145,6 +155,7 @@ const NAV = [
     label: "Sandbox 3",
     icon: "hybridRealtime",
     hint: "OpenAI gpt-realtime",
+    paused: true,
   },
   { id: "queue", label: "Call queue", icon: "queue", hint: "Who still needs calling" },
   { id: "settings", label: "Settings", icon: "settings", hint: "Retries and calling hours" },
@@ -206,7 +217,7 @@ export default function Sidebar({ tab, onTab, user, theme, onTheme, onSignOut })
         >
           Reports
         </div>
-        {NAV.map((item) => {
+        {NAV.filter((item) => !item.paused).map((item) => {
           const active = tab === item.id;
           return (
             <button

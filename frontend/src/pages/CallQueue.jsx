@@ -17,6 +17,15 @@ const CAMPAIGN_LABEL = {
 // dashboard and a bare "campaign" key would be easy to collide with.
 const CAMPAIGN_STORAGE_KEY = "childlife.uploadCampaign";
 
+// SANDBOXES THAT CAN NO LONGER BE UPLOADED TO. 2026-12-15: the pilot continues on
+// Sandbox 2 alone, so no new list may be queued against 1 or 3.
+//
+// A separate set rather than cutting them out of CAMPAIGN_LABEL above, because that map
+// still has to name them: the batches they already placed are listed on this page, and
+// a batch whose campaign has no label reads as a blank. This set withdraws them from the
+// one place that creates new work, and leaves every place that reports old work alone.
+const PAUSED_CAMPAIGNS = new Set(["hybrid", "hybrid_realtime"]);
+
 const STATUS_TONE = {
   pending: "accent",
   calling: "accent",
@@ -329,7 +338,10 @@ function Upload({ onDone }) {
   const [campaign, setCampaign] = useState(() => {
     try {
       const saved = window.localStorage.getItem(CAMPAIGN_STORAGE_KEY);
-      return saved && saved in CAMPAIGN_LABEL ? saved : "ai";
+      // A key saved before a sandbox was paused is treated exactly like a stale one. Left
+      // alone it would restore a selection the control no longer offers, which looks like
+      // nothing is selected while the next upload still goes to the paused sandbox.
+      return saved && saved in CAMPAIGN_LABEL && !PAUSED_CAMPAIGNS.has(saved) ? saved : "ai";
     } catch {
       return "ai";
     }
@@ -463,7 +475,7 @@ function Upload({ onDone }) {
             { label: "Sandbox 1", value: "hybrid" },
             { label: "Sandbox 2", value: "hybrid_uplift" },
             { label: "Sandbox 3", value: "hybrid_realtime" },
-          ]}
+          ].filter((option) => !PAUSED_CAMPAIGNS.has(option.value))}
         />
         <p className="mt-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
           {campaign === "robocall"
