@@ -12,6 +12,8 @@ from openpyxl.utils import get_column_letter
 
 from ..db import calls
 from ..reporting import (
+    HYBRID_CAMPAIGNS,
+    HYBRID_COLUMNS,
     REPORT_COLUMNS,
     SURVEY_COLUMNS,
     connection_label,
@@ -63,6 +65,19 @@ EXPORT_COLUMNS = ["Status", "Input", "Attempt", *REPORT_COLUMNS]
 # still qualify the row the same way.
 SURVEY_EXPORT_COLUMNS = ["Status", "Attempt", *SURVEY_COLUMNS]
 
+# THE KEYPRESSES WERE MISSING FROM EVERY HYBRID EXPORT. The dashboard table has shown
+# them since the campaign started — calls.py maps all three hybrid campaigns to
+# HYBRID_COLUMNS — but this file only ever chose between the survey columns and the
+# feedback columns, so a hybrid download fell through to EXPORT_COLUMNS and silently
+# dropped the four answers. to_hybrid_row() had been building them the whole time;
+# nothing asked for them. Reported by the client on 2026-12-18.
+#
+# No Input column, for the same reason the survey sheet has none: on these calls "which
+# key they pressed" is four answers, not one, and they are the columns of the sheet.
+# input_label() would also read wrong here — it looks for dtmf_selection, which only the
+# ai campaign writes, so it answers "No key pressed" for every hybrid call ever placed.
+HYBRID_EXPORT_COLUMNS = ["Status", "Attempt", *HYBRID_COLUMNS]
+
 XLSX_MEDIA_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
@@ -95,7 +110,13 @@ async def export_xlsx(
         batches, campaign,
     )
     survey = campaign == "robocall"
-    columns = SURVEY_EXPORT_COLUMNS if survey else EXPORT_COLUMNS
+    hybrid = campaign in HYBRID_CAMPAIGNS
+    if survey:
+        columns = SURVEY_EXPORT_COLUMNS
+    elif hybrid:
+        columns = HYBRID_EXPORT_COLUMNS
+    else:
+        columns = EXPORT_COLUMNS
     if complaints_only:
         # Meaningless on a survey — there is no complaint flag to filter on — and
         # applying it would return an empty sheet rather than saying why.
@@ -104,7 +125,14 @@ async def export_xlsx(
 
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Survey Answers" if survey else "Feedback Report"
+    if survey:
+        sheet.title = "Survey Answers"
+    elif hybrid:
+        # Both halves of the call in one sheet: the four keypresses, then the complaint
+        # taken from the families who pressed 2 on the staff question.
+        sheet.title = "Survey and Feedback"
+    else:
+        sheet.title = "Feedback Report"
 
     header_font = Font(bold=True, color="FFFFFF")
     header_fill = PatternFill("solid", fgColor="1C5CAB")
@@ -157,7 +185,7 @@ async def export_xlsx(
     workbook.save(buffer)
     buffer.seek(0)
 
-    kind = "survey" if survey else "feedback"
+    kind = "survey" if survey else "survey-feedback" if hybrid else "feedback"
     filename = f"childlife-{kind}-{datetime.now(PKT):%Y%m%d-%H%M}.xlsx"
     return StreamingResponse(
         buffer,

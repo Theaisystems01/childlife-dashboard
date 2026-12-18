@@ -58,9 +58,12 @@ SURVEY_COLUMNS = [
 # of the two column sets above fits it — a survey row has nowhere to put a complaint, and
 # a feedback row has nowhere to put four keypresses.
 #
-# "Satisfied with cleanliness" is in this list and is blank on every call that reached a
-# conversation, by design: that question is never asked once a family has described staff
-# mistreating their child. Blank because it was not asked, not because they said nothing.
+# "Satisfied with cleanliness" is blank on handover calls placed BEFORE 2026-12-08 and
+# answered on every one since. That is the question reorder above, not a data fault: while
+# staff was asked third, a family who pressed 2 went straight into the conversation and
+# cleanliness was never reached (blank on all 24 such calls); with staff asked last, all
+# four keypresses are collected before the agent speaks (answered on all 152 since).
+# Either way a blank means the question was not asked, never that they said nothing.
 HYBRID_COLUMNS = [
     "Phone Number",
     "Received Time",
