@@ -105,7 +105,7 @@ function SurveyByEr({ stats }) {
   return (
     <Card
       title="By ER"
-      subtitle="Share answering yes, per question. The count beneath each is how many families answered it."
+      subtitle="Share answering yes, per question, shown as yes out of answered. Both counts are families who answered that question — never everyone called."
     >
       <div className="-mx-5 overflow-x-auto">
         <table className="w-full text-[13px]">
@@ -146,10 +146,13 @@ function SurveyByEr({ stats }) {
                         <span
                           className="tnum font-medium"
                           style={{
-                            // Colour follows the number, and the number is always
-                            // visible beside it: a percentage from three answers is not
-                            // evidence, so the denominator is on screen, not in a
-                            // tooltip nobody opens.
+                            // Colour follows the number, and the counts behind it are
+                            // always visible beside it: a percentage from three answers
+                            // is not evidence, so BOTH terms are on screen rather than
+                            // in a tooltip nobody opens. The denominator alone was not
+                            // enough — "70%/100" made a reader divide to recover the 70
+                            // families it stood for, and the summary table above has
+                            // listed yes and no outright since it was written.
                             color:
                               q.percent_yes >= 80
                                 ? "var(--good)"
@@ -160,8 +163,14 @@ function SurveyByEr({ stats }) {
                         >
                           {q.percent_yes}%
                         </span>
-                        <span className="tnum ml-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          /{q.answered}
+                        <span
+                          className="tnum ml-1 text-[11px]"
+                          style={{ color: "var(--text-muted)" }}
+                          title={`${q.yes} of ${q.answered} answered yes${
+                            q.no_answer ? `, ${q.no_answer} did not answer this question` : ""
+                          }`}
+                        >
+                          {q.yes}/{q.answered}
                         </span>
                       </>
                     )}

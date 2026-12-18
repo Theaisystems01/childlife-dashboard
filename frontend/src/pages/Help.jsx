@@ -272,7 +272,10 @@ function StaffGuide() {
           question &mdash; they rang off, or let it pass. It does <strong>not</strong> mean
           they answered nahi. The percentages above the table are worked out only from the
           families who actually answered that question, which is why question four is
-          usually based on fewer answers than question one.
+          usually based on fewer answers than question one. In the <strong>By ER</strong>
+          table each cell reads <strong>70% 70/100</strong> &mdash; the share answering
+          haan, then the two counts it came from: 70 families said haan out of the 100 who
+          answered that question at that ER.
         </p>
       </Card>
 
